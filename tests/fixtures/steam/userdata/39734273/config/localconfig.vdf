@@ -1,0 +1,55 @@
+"UserLocalConfigStore"
+{
+	"friends"
+	{
+		"PersonaName"		"假的甲"
+	}
+	"Software"
+	{
+		"Valve"
+		{
+			"Steam"
+			{
+				"apps"
+				{
+					"620"
+					{
+						"LastPlayed"		"1799900000"
+						"Playtime"		"1234"
+						"Playtime2wks"		"95"
+						"cloud"
+						{
+							"last_sync_state"		"synchronized"
+						}
+					}
+					"1145360"
+					{
+						"LastPlayed"		"1799990000"
+						"Playtime"		"3000"
+						"Playtime2wks"		"600"
+					}
+					"413150"
+					{
+						"Playtime"		"45"
+					}
+					"570"
+					{
+						"LastPlayed"		"1795000000"
+						"Playtime"		"20000"
+					}
+					"228980"
+					{
+						"LastPlayed"		"1799999000"
+					}
+					"7"
+					{
+						"cloud"
+						{
+							"quota"		"0"
+						}
+					}
+				}
+			}
+		}
+	}
+}

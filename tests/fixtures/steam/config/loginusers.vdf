@@ -1,0 +1,18 @@
+"users"
+{
+	"76561198000000002"
+	{
+		"AccountName"		"fake_b"
+		"PersonaName"		"假的乙"
+		"MostRecent"		"0"
+		"Timestamp"		"1799999999"
+	}
+	"76561198000000001"
+	{
+		"AccountName"		"fake_a"
+		"PersonaName"		"假的甲"
+		"RememberPassword"		"1"
+		"MostRecent"		"1"
+		"Timestamp"		"1700000000"
+	}
+}
