@@ -83,7 +83,7 @@ fn account_falls_back_to_newest_localconfig() {
 #[test]
 fn library_sorts_and_filters() {
     let s = steam("library");
-    let out = call(&s, "library", json!({})).unwrap();
+    let out = call(&s, "steam.library", json!({})).unwrap();
     let sc = &out.structured;
     assert_eq!(sc["total"], 3);
     assert_eq!(sc["sort"], "recent");
@@ -107,39 +107,39 @@ fn library_sorts_and_filters() {
     );
     assert!(out.text.contains("在下载或更新"));
 
-    let by_time = call(&s, "library", json!({"sort": "playtime"})).unwrap();
+    let by_time = call(&s, "steam.library", json!({"sort": "playtime"})).unwrap();
     assert_eq!(
         appids(&by_time.structured["games"]),
         vec![1145360, 620, 413150]
     );
-    let by_name = call(&s, "library", json!({"sort": "name"})).unwrap();
+    let by_name = call(&s, "steam.library", json!({"sort": "name"})).unwrap();
     assert_eq!(
         appids(&by_name.structured["games"]),
         vec![1145360, 620, 413150]
     );
-    let by_size = call(&s, "library", json!({"sort": "size"})).unwrap();
+    let by_size = call(&s, "steam.library", json!({"sort": "size"})).unwrap();
     assert_eq!(
         appids(&by_size.structured["games"]),
         vec![1145360, 620, 413150]
     );
 
-    let q = call(&s, "library", json!({"query": "PORTAL"})).unwrap();
+    let q = call(&s, "steam.library", json!({"query": "PORTAL"})).unwrap();
     assert_eq!(appids(&q.structured["games"]), vec![620]);
     assert_eq!(q.structured["matched"], 1);
-    let limited = call(&s, "library", json!({"limit": "2"})).unwrap();
+    let limited = call(&s, "steam.library", json!({"limit": "2"})).unwrap();
     assert_eq!(limited.structured["games"].as_array().unwrap().len(), 2);
     assert!(limited.text.contains("还有 1 个"));
 
-    assert!(call(&s, "library", json!({"sort": "random"})).is_err());
-    assert!(call(&s, "library", json!({"limit": 0})).is_err());
-    assert!(call(&s, "library", json!({"limit": -1})).is_err());
-    assert!(call(&s, "library", json!({"query": 5})).is_err());
+    assert!(call(&s, "steam.library", json!({"sort": "random"})).is_err());
+    assert!(call(&s, "steam.library", json!({"limit": 0})).is_err());
+    assert!(call(&s, "steam.library", json!({"limit": -1})).is_err());
+    assert!(call(&s, "steam.library", json!({"query": 5})).is_err());
 }
 
 #[test]
 fn game_details_and_lookup() {
     let s = steam("game");
-    let out = call(&s, "game", json!({"appid": 620})).unwrap();
+    let out = call(&s, "steam.game", json!({"appid": 620})).unwrap();
     let sc = &out.structured;
     assert_eq!(sc["name"], "Portal 2");
     assert_eq!(sc["installed"], true);
@@ -155,35 +155,35 @@ fn game_details_and_lookup() {
     assert!(out.text.contains("成就：2 / 3"), "{}", out.text);
 
     // 没装、玩过的：名字从成就缓存里补
-    let dota = call(&s, "game", json!({"appid": "570"})).unwrap();
+    let dota = call(&s, "steam.game", json!({"appid": "570"})).unwrap();
     assert_eq!(dota.structured["name"], "Dota 2");
     assert_eq!(dota.structured["installed"], false);
     assert_eq!(dota.structured["sizeBytes"], Value::Null);
     assert_eq!(dota.structured["achievements"]["unlocked"], 0);
 
     // 有模式没有统计 = 不知道
-    let stardew = call(&s, "game", json!({"name": "stardew"})).unwrap();
+    let stardew = call(&s, "steam.game", json!({"name": "stardew"})).unwrap();
     assert_eq!(stardew.structured["appid"], 413150);
     assert_eq!(stardew.structured["achievements"], Value::Null);
 
     assert_eq!(
-        call(&s, "game", json!({"name": "hades"}))
+        call(&s, "steam.game", json!({"name": "hades"}))
             .unwrap()
             .structured["appid"],
         1145360
     );
-    let none = call(&s, "game", json!({"name": "不存在的游戏"})).unwrap_err();
+    let none = call(&s, "steam.game", json!({"name": "不存在的游戏"})).unwrap_err();
     assert!(none.contains("没找到"));
-    let ambiguous = call(&s, "game", json!({"name": "a"})).unwrap_err();
+    let ambiguous = call(&s, "steam.game", json!({"name": "a"})).unwrap_err();
     assert!(ambiguous.contains("用 appid"), "{ambiguous}");
-    assert!(call(&s, "game", json!({"appid": 1})).is_err());
-    assert!(call(&s, "game", json!({})).is_err());
+    assert!(call(&s, "steam.game", json!({"appid": 1})).is_err());
+    assert!(call(&s, "steam.game", json!({})).is_err());
 }
 
 #[test]
 fn recent_puts_the_latest_on_top() {
     let s = steam("recent");
-    let out = call(&s, "recent", json!({})).unwrap();
+    let out = call(&s, "steam.recent", json!({})).unwrap();
     let sc = &out.structured;
     assert_eq!(sc["appid"], 1145360);
     assert_eq!(sc["name"], "Hades");
@@ -195,14 +195,14 @@ fn recent_puts_the_latest_on_top() {
     );
     assert_eq!(sc["games"][2]["name"], "Dota 2");
     assert_eq!(sc["games"][2]["installed"], false);
-    let one = call(&s, "recent", json!({"limit": 1})).unwrap();
+    let one = call(&s, "steam.recent", json!({"limit": 1})).unwrap();
     assert_eq!(one.structured["games"].as_array().unwrap().len(), 1);
 }
 
 #[test]
 fn achievements_across_games_and_one_game() {
     let s = steam("achievements");
-    let out = call(&s, "achievements", json!({})).unwrap();
+    let out = call(&s, "steam.achievements", json!({})).unwrap();
     let list = out.structured["achievements"].as_array().unwrap();
     let ids: Vec<&str> = list.iter().map(|a| a["id"].as_str().unwrap()).collect();
     assert_eq!(
@@ -214,15 +214,15 @@ fn achievements_across_games_and_one_game() {
     assert_eq!(list[0]["description"], "Catch a fish");
     assert_eq!(list[0]["unlockedAt"], 1_799_995_000u64);
 
-    let one = call(&s, "achievements", json!({"appid": 620, "limit": 1})).unwrap();
+    let one = call(&s, "steam.achievements", json!({"appid": 620, "limit": 1})).unwrap();
     assert_eq!(one.structured["unlocked"], 2);
     assert_eq!(one.structured["total"], 3);
     assert_eq!(one.structured["achievements"].as_array().unwrap().len(), 1);
-    assert!(call(&s, "achievements", json!({"appid": 413150})).is_err());
+    assert!(call(&s, "steam.achievements", json!({"appid": 413150})).is_err());
 
     // 英文
     let en = Steam::at(s.root.clone(), &["english"]);
-    let out = call(&en, "achievements", json!({"appid": 620})).unwrap();
+    let out = call(&en, "steam.achievements", json!({"appid": 620})).unwrap();
     assert_eq!(out.structured["achievements"][0]["name"], "Wake Up Call");
 }
 
@@ -235,17 +235,21 @@ fn broken_and_missing_files_do_not_guess() {
     std::fs::write(&stats, &bytes[..bytes.len() - 1]).unwrap();
     let s = Steam::at(root.clone(), &["english"]);
     assert_eq!(
-        call(&s, "game", json!({"appid": 620})).unwrap().structured["achievements"],
+        call(&s, "steam.game", json!({"appid": 620}))
+            .unwrap()
+            .structured["achievements"],
         Value::Null
     );
-    assert!(call(&s, "achievements", json!({"appid": 620}))
+    assert!(call(&s, "steam.achievements", json!({"appid": 620}))
         .unwrap_err()
         .contains("格式不对"));
     // 没有账号：库照样有，时长、成就没有
     std::fs::remove_file(root.join("config/loginusers.vdf")).unwrap();
     std::fs::remove_dir_all(root.join("userdata")).unwrap();
-    let lib = call(&s, "library", json!({})).unwrap();
+    let lib = call(&s, "steam.library", json!({})).unwrap();
     assert_eq!(lib.structured["total"], 3);
     assert!(lib.text.contains("没找到登录过的账号"));
-    assert!(call(&s, "recent", json!({})).unwrap_err().contains("账号"));
+    assert!(call(&s, "steam.recent", json!({}))
+        .unwrap_err()
+        .contains("账号"));
 }

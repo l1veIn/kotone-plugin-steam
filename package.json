@@ -1,0 +1,21 @@
+{
+  "name": "@kotone-plugins/steam",
+  "version": "0.2.0",
+  "description": "只读本机 Steam 文件：已装游戏、游玩时长、最近玩与最近解锁成就",
+  "license": "MIT",
+  "kotone": {
+    "id": "steam",
+    "command": "kotone-plugin-steam.exe",
+    "args": []
+  },
+  "files": [
+    "plugin.toml",
+    "README.md",
+    "messages",
+    "skills",
+    "automations",
+    "app",
+    "bin",
+    "kotone-plugin-steam.exe"
+  ]
+}

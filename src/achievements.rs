@@ -1,4 +1,4 @@
-//! 成就：从 Steam 本机的缓存 `appcache/stats/` 里读（二进制 KeyValues），不联网、不要 Web API Key。
+//! 成就：从 Steam 本机的缓存 `appcache/stats/` 里读（二进制 KeyValues），不联网、不要 Web 接口 Key。
 //!
 //! - `UserGameStatsSchema_<appid>.bin`：这个游戏有哪些成就。结构 `<appid> › stats › <统计号> › bits › <位> ›
 //!   name（接口名）/ display › name、desc（按语言）/ hidden`，另有 `<appid> › gamename`（游戏名）。

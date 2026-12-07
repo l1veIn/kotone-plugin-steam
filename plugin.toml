@@ -1,0 +1,98 @@
+manifest_version = 2
+kotone = ">=0.2"
+bridge_api = 1
+id = "steam"
+name = "Steam"
+version = "0.2.0"
+description = "只读本机 Steam 文件：已装游戏、游玩时长、最近玩与最近解锁成就"
+activation = "always"
+
+[[tools]]
+name = "steam.library"
+title = "Steam 库"
+description = "这台电脑上 Steam 装了哪些游戏：名字、appid、大小、装在哪、最后更新、总时长、最近玩。可按名字筛选、按最近玩 / 时长 / 名字 / 大小排序。只读本机文件。"
+effect = "read"
+visible_to = ["companion", "automation", "page", "external"]
+result_card = "ui://steam/library"
+input_schema = { type = "object", properties = { query = { type = "string", description = "按名字筛选（包含这段字，不分大小写）" }, sort = { type = "string", enum = ["recent", "playtime", "name", "size"], description = "排序：recent 最近玩（默认）、playtime 时长、name 名字、size 大小" }, limit = { type = "integer", minimum = 1, maximum = 500, description = "最多几个（默认 100）" } } }
+
+[[tools]]
+name = "steam.game"
+title = "Steam 游戏详情"
+description = "一个 Steam 游戏的详情：装没装、大小、总时长、近两周时长、最近玩、成就进度和最近解锁的几个。用 appid 或名字找。"
+effect = "read"
+visible_to = ["companion", "automation", "page", "external"]
+result_card = "ui://steam/library"
+input_schema = { type = "object", properties = { appid = { type = "integer", description = "游戏的 appid" }, name = { type = "string", description = "游戏名（不知道 appid 时用；不分大小写，可以只写一部分）" } } }
+
+[[tools]]
+name = "steam.recent"
+title = "最近玩的 Steam 游戏"
+description = "最近玩的 Steam 游戏（按最近玩排序，含没装的）。结果顶层的 appid、name、lastPlayed 是最近玩的那一个。"
+effect = "read"
+visible_to = ["companion", "automation", "external"]
+input_schema = { type = "object", properties = { limit = { type = "integer", minimum = 1, maximum = 50, description = "最多几个（默认 10）" } } }
+
+[[tools]]
+name = "steam.achievements"
+title = "最近解锁的 Steam 成就"
+description = "最近解锁的 Steam 成就（最近的在前）。给 appid 只看这个游戏（另带解锁了几个、一共几个）；不给就看所有游戏。数据来自 Steam 在本机的缓存：这台电脑上没玩过的游戏没有。"
+effect = "read"
+visible_to = ["companion", "automation", "external"]
+input_schema = { type = "object", properties = { appid = { type = "integer", description = "只看这个游戏" }, limit = { type = "integer", minimum = 1, maximum = 100, description = "最多几个（默认 20）" } } }
+
+[[events]]
+name = "steam.recently_played"
+label = "玩了一个 Steam 游戏（最近玩的记录变了）"
+needs = ["activity"]
+schema = { type = "object", properties = { from = { type = ["integer", "null"], description = "上一次的最近玩时间（Unix 秒）" }, to = { type = "integer", description = "这一次的最近玩时间（Unix 秒）" }, appid = { type = "integer", description = "最近玩的游戏的 appid" }, name = { type = "string", description = "最近玩的游戏名" } }, required = ["from", "to", "appid", "name"] }
+
+[[events]]
+name = "steam.achievement_unlocked"
+label = "解锁了一个 Steam 成就"
+needs = ["activity"]
+schema = { type = "object", properties = { id = { type = "string", description = "成就唯一标识（appid:apiName）" }, appid = { type = "integer", description = "游戏的 appid" }, game = { type = "string", description = "游戏名" }, name = { type = "string", description = "成就名" }, description = { type = "string", description = "成就的说明" }, unlockedAt = { type = ["integer", "null"], description = "解锁时间（Unix 秒，可能为空）" } }, required = ["appid", "game", "name", "description"] }
+
+[state]
+schema = { type = "object", properties = { installedCount = { type = "integer", description = "本机已装 Steam 游戏数量（个）" }, accountFound = { type = "boolean", description = "是否找到本机登录过的 Steam 账号" } } }
+
+[[pages]]
+uri = "ui://steam/library"
+title = "Steam 库"
+
+[[cards]]
+uri = "ui://steam/library"
+title = "Steam 库"
+description = "展示 Steam 已装游戏或单个游戏的游玩详情与成就"
+
+[[sources]]
+id = "activity"
+name = "玩游戏与成就动态"
+description = "每 2 分钟读取一次本机 Steam 最近玩记录与成就缓存，变化时触发事件"
+enabled_by_default = false
+risk = "每隔 2 分钟只读一次本机 Steam 文件（localconfig.vdf 与 appcache/stats）；不联网、不改文件、不读取好友或聊天内容。"
+
+[[notices]]
+id = "local-files"
+title = "本机 Steam 文件说明"
+body = "仅读取本机 Steam 安装目录、libraryfolders.vdf、appmanifest_*.acf、loginusers.vdf、localconfig.vdf 与 appcache/stats 缓存，不联网、不写入任何文件，也不交出账号名、昵称与好友数据。"
+
+[i18n]
+default = "zh-CN"
+
+[[watches]]
+event = "steam.recently_played"
+tool = "steam.recent"
+arguments = { limit = 1 }
+every_seconds = 120
+compare = "changed"
+field = "lastPlayed"
+
+[[watches]]
+event = "steam.achievement_unlocked"
+tool = "steam.achievements"
+arguments = { limit = 20 }
+every_seconds = 120
+compare = "new"
+list = "achievements"
+id = "id"

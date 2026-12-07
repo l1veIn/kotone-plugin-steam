@@ -1,0 +1,16 @@
+{
+  "Steam": "Steam",
+  "只读本机 Steam 文件：已装游戏、游玩时长、最近玩与最近解锁成就": "只读本机 Steam 文件：已装游戏、游玩时长、最近玩与最近解锁成就",
+  "Steam 库": "Steam 库",
+  "Steam 游戏详情": "Steam 游戏详情",
+  "最近玩的 Steam 游戏": "最近玩的 Steam 游戏",
+  "最近解锁的 Steam 成就": "最近解锁的 Steam 成就",
+  "玩了一个 Steam 游戏（最近玩的记录变了）": "玩了一个 Steam 游戏（最近玩的记录变了）",
+  "解锁了一个 Steam 成就": "解锁了一个 Steam 成就",
+  "展示 Steam 已装游戏或单个游戏的游玩详情与成就": "展示 Steam 已装游戏或单个游戏的游玩详情与成就",
+  "玩游戏与成就动态": "玩游戏与成就动态",
+  "每 2 分钟读取一次本机 Steam 最近玩记录与成就缓存，变化时触发事件": "每 2 分钟读取一次本机 Steam 最近玩记录与成就缓存，变化时触发事件",
+  "每隔 2 分钟只读一次本机 Steam 文件（localconfig.vdf 与 appcache/stats）；不联网、不改文件、不读取好友或聊天内容。": "每隔 2 分钟只读一次本机 Steam 文件（localconfig.vdf 与 appcache/stats）；不联网、不改文件、不读取好友或聊天内容。",
+  "本机 Steam 文件说明": "本机 Steam 文件说明",
+  "仅读取本机 Steam 安装目录、libraryfolders.vdf、appmanifest_*.acf、loginusers.vdf、localconfig.vdf 与 appcache/stats 缓存，不联网、不写入任何文件，也不交出账号名、昵称与好友数据。": "仅读取本机 Steam 安装目录、libraryfolders.vdf、appmanifest_*.acf、loginusers.vdf、localconfig.vdf 与 appcache/stats 缓存，不联网、不写入任何文件，也不交出账号名、昵称与好友数据。"
+}

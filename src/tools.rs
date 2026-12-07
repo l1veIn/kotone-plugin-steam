@@ -1,5 +1,6 @@
-//! 四个工具：`library`、`game`、`recent`、`achievements`。都只读（`readOnlyHint: true`），都返回
-//! `structuredContent`（Kotone 的观察项要用，页面也用它画）+ 一段给人看的文字。
+//! 四个只读工具：`steam.library`、`steam.game`、`steam.recent`、`steam.achievements`。
+//! 定义来自根目录 `plugin.toml` 的 `[[tools]]`（只写一份）。都返回 `structuredContent`（Kotone 的观察项要用，页面也用它画）
+//! + 一段给人看的文字。
 //!
 //! 结构化结果的字段名是 camelCase；时间是 Unix 秒（没有 = null），时长是分钟，大小是字节。
 
@@ -8,6 +9,7 @@ use std::cmp::Reverse;
 use serde_json::{json, Map, Value};
 
 use crate::achievements::{self, GameAchievements};
+use crate::manifest;
 use crate::steam::{self, Game, Snapshot, Steam};
 use crate::text;
 
@@ -24,9 +26,9 @@ pub struct Output {
 /// 调用的结果：`Err` 是给人看的原因（MCP 里是 `isError: true` 的结果，模型看得到、能改了参数再试）。
 pub type Outcome = Result<Output, String>;
 
-fn ui_meta() -> Value {
+fn ui_meta(uri: &str) -> Value {
     // `_meta.ui.resourceUri` 是现在的写法；扁平的 `ui/resourceUri` 是旧写法，有的宿主还只认它（照 ext-apps 的 registerAppTool）
-    json!({"ui": {"resourceUri": PAGE}, "ui/resourceUri": PAGE})
+    json!({"ui": {"resourceUri": uri}, "ui/resourceUri": uri})
 }
 
 fn read_only(title: &str) -> Value {
@@ -39,62 +41,45 @@ fn read_only(title: &str) -> Value {
     })
 }
 
-/// `tools/list` 的工具（协议原样的 JSON）。
+/// `tools/list` 的工具（直接从 `plugin.toml` 的 `[[tools]]` 生成，保证名字、说明、参数 schema 与清单完全一致）。
 pub fn list() -> Vec<Value> {
-    vec![
-        json!({
-            "name": "library",
-            "title": "Steam 库",
-            "description": "这台电脑上 Steam 装了哪些游戏：名字、appid、大小、装在哪、最后更新、总时长、最近玩。可按名字筛选、按最近玩 / 时长 / 名字 / 大小排序。只读本机文件。",
-            "inputSchema": {"type": "object", "properties": {
-                "query": {"type": "string", "description": "按名字筛选（包含这段字，不分大小写）"},
-                "sort": {"type": "string", "enum": ["recent", "playtime", "name", "size"], "description": "排序：recent 最近玩（默认）、playtime 时长、name 名字、size 大小"},
-                "limit": {"type": "integer", "minimum": 1, "maximum": 500, "description": "最多几个（默认 100）"}
-            }},
-            "annotations": read_only("Steam 库"),
-            "_meta": ui_meta(),
-        }),
-        json!({
-            "name": "game",
-            "title": "Steam 游戏详情",
-            "description": "一个 Steam 游戏的详情：装没装、大小、总时长、近两周时长、最近玩、成就进度和最近解锁的几个。用 appid 或名字找。",
-            "inputSchema": {"type": "object", "properties": {
-                "appid": {"type": "integer", "description": "游戏的 appid"},
-                "name": {"type": "string", "description": "游戏名（不知道 appid 时用；不分大小写，可以只写一部分）"}
-            }},
-            "annotations": read_only("Steam 游戏详情"),
-            "_meta": ui_meta(),
-        }),
-        json!({
-            "name": "recent",
-            "title": "最近玩的 Steam 游戏",
-            "description": "最近玩的 Steam 游戏（按最近玩排序，含没装的）。结果顶层的 appid、name、lastPlayed 是最近玩的那一个。",
-            "inputSchema": {"type": "object", "properties": {
-                "limit": {"type": "integer", "minimum": 1, "maximum": 50, "description": "最多几个（默认 10）"}
-            }},
-            "annotations": read_only("最近玩的 Steam 游戏"),
-        }),
-        json!({
-            "name": "achievements",
-            "title": "最近解锁的 Steam 成就",
-            "description": "最近解锁的 Steam 成就（最近的在前）。给 appid 只看这个游戏（另带解锁了几个、一共几个）；不给就看所有游戏。数据来自 Steam 在本机的缓存：这台电脑上没玩过的游戏没有。",
-            "inputSchema": {"type": "object", "properties": {
-                "appid": {"type": "integer", "description": "只看这个游戏"},
-                "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "最多几个（默认 20）"}
-            }},
-            "annotations": read_only("最近解锁的 Steam 成就"),
-        }),
-    ]
+    let m = manifest::manifest();
+    let Some(tools) = m.get("tools").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    tools
+        .iter()
+        .map(|t| {
+            let name = t["name"].as_str().unwrap_or_default();
+            let title = t["title"].as_str().unwrap_or(name);
+            let description = t["description"].as_str().unwrap_or_default();
+            let input_schema = t
+                .get("input_schema")
+                .cloned()
+                .unwrap_or_else(|| json!({"type": "object"}));
+            let mut item = json!({
+                "name": name,
+                "title": title,
+                "description": description,
+                "inputSchema": input_schema,
+                "annotations": read_only(title),
+            });
+            if let Some(card) = t.get("result_card").and_then(Value::as_str) {
+                item["_meta"] = ui_meta(card);
+            }
+            item
+        })
+        .collect()
 }
 
 type Handler = fn(&Steam, &Map<String, Value>, u64) -> Outcome;
 
 fn handler(name: &str) -> Option<Handler> {
     Some(match name {
-        "library" => library,
-        "game" => game,
-        "recent" => recent,
-        "achievements" => achievements,
+        "steam.library" => library,
+        "steam.game" => game,
+        "steam.recent" => recent,
+        "steam.achievements" => achievements,
         _ => return None,
     })
 }

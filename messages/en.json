@@ -1,0 +1,16 @@
+{
+  "Steam": "Steam",
+  "只读本机 Steam 文件：已装游戏、游玩时长、最近玩与最近解锁成就": "Read-only local Steam files: installed games, playtime, recently played, and recent achievements",
+  "Steam 库": "Steam Library",
+  "Steam 游戏详情": "Steam Game Details",
+  "最近玩的 Steam 游戏": "Recently Played Steam Games",
+  "最近解锁的 Steam 成就": "Recently Unlocked Steam Achievements",
+  "玩了一个 Steam 游戏（最近玩的记录变了）": "Played a Steam game (recently played timestamp changed)",
+  "解锁了一个 Steam 成就": "Unlocked a Steam achievement",
+  "展示 Steam 已装游戏或单个游戏的游玩详情与成就": "Displays installed Steam games or details and achievements for a single game",
+  "玩游戏与成就动态": "Game activity and achievements",
+  "每 2 分钟读取一次本机 Steam 最近玩记录与成就缓存，变化时触发事件": "Reads local Steam playtime and achievement caches every 2 minutes and emits events on changes",
+  "每隔 2 分钟只读一次本机 Steam 文件（localconfig.vdf 与 appcache/stats）；不联网、不改文件、不读取好友或聊天内容。": "Reads local Steam files (localconfig.vdf and appcache/stats) every 2 minutes; no network access, no writes, no friends or chat data.",
+  "本机 Steam 文件说明": "Local Steam Files Notice",
+  "仅读取本机 Steam 安装目录、libraryfolders.vdf、appmanifest_*.acf、loginusers.vdf、localconfig.vdf 与 appcache/stats 缓存，不联网、不写入任何文件，也不交出账号名、昵称与好友数据。": "Only reads local Steam installation files (libraryfolders.vdf, appmanifest_*.acf, loginusers.vdf, localconfig.vdf, and appcache/stats). Never accesses the network, writes files, or exposes account names, nicknames, or friends."
+}

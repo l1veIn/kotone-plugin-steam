@@ -19,10 +19,10 @@ const UI_EXTENSION: &str = "io.modelcontextprotocol/ui";
 /// MCP App 的 HTML 资源类型。
 pub const APP_MIME: &str = "text/html;profile=mcp-app";
 
-const PAGE_HTML: &str = include_str!("page.html");
+const PAGE_HTML: &str = include_str!("../app/library.html");
 
 /// 给对方模型的服务器说明。
-const INSTRUCTIONS: &str = "只读这台电脑上 Steam 的本机文件：装了哪些游戏（library）、一个游戏的详情（game）、最近玩的（recent）、最近解锁的成就（achievements）。不联网，不改 Steam 的任何东西，不能启动游戏。时间是 Unix 秒，时长是分钟。\nRead-only access to the local Steam files on this PC: installed games, playtime, recently played and recently unlocked achievements. No network, no changes, cannot launch games.";
+const INSTRUCTIONS: &str = "只读这台电脑上 Steam 的本机文件：装了哪些游戏（steam.library）、一个游戏的详情（steam.game）、最近玩的（steam.recent）、最近解锁的成就（steam.achievements）。不联网，不改 Steam 的任何东西，不能启动游戏。时间是 Unix 秒，时长是分钟。\nRead-only access to the local Steam files on this PC: installed games, playtime, recently played and recently unlocked achievements. No network, no changes, cannot launch games.";
 
 /// 一个原创的图标（一摞游戏盒；不用 Steam 的商标）。
 const ICON_SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#2b3a55"/><rect x="14" y="16" width="10" height="34" rx="2" fill="#8fb3ff"/><rect x="27" y="12" width="10" height="38" rx="2" fill="#c7d7ff"/><rect x="41" y="18" width="10" height="32" rx="2" transform="rotate(12 46 34)" fill="#ffd27a"/><rect x="10" y="50" width="44" height="4" rx="2" fill="#c7d7ff"/></svg>"##;
@@ -72,7 +72,7 @@ fn resources() -> Value {
             "uri": manifest::URI,
             "name": "kotone-manifest",
             "title": "Kotone 清单",
-            "description": "Kotone 插件标准 0.1 的清单：登记的事件和观察项（别的宿主可以不管它）",
+            "description": "Kotone 插件标准 0.2 的清单：工具、事件、状态、页面和观察项（别的宿主可以不管它）",
             "mimeType": manifest::MIME,
         }
     ])

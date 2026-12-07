@@ -1,5 +1,5 @@
 //! 起真的 exe（stdio），用 rmcp 的客户端说 MCP：握手（两个协议版本）、`tools/list`、调每个工具、
-//! 读 `kotone://manifest`（照 Kotone 插件标准 0.1 核对）和 `ui://steam/library`。Steam 是合成的假目录（`STEAM_DIR`）。
+//! 读 `kotone://manifest`（照 Kotone 插件标准 0.2 核对）和 `ui://steam/library`。Steam 是合成的假目录（`STEAM_DIR`）。
 
 mod common;
 
@@ -123,14 +123,22 @@ async fn handshake_tools_and_resources() {
             .unwrap()
             .starts_with("data:image/svg+xml;base64,"));
 
-        // tools/list：四个，都只读，名字是服务器原名
+        // tools/list：四个，都只读，名字是插件标准 0.2 的全名
         let tools = s.client.peer().list_all_tools().await.unwrap();
         let tools: Vec<Value> = tools
             .iter()
             .map(|t| serde_json::to_value(t).unwrap())
             .collect();
         let names: Vec<&str> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
-        assert_eq!(names, vec!["library", "game", "recent", "achievements"]);
+        assert_eq!(
+            names,
+            vec![
+                "steam.library",
+                "steam.game",
+                "steam.recent",
+                "steam.achievements"
+            ]
+        );
         for t in &tools {
             assert_eq!(t["annotations"]["readOnlyHint"], true, "{}", t["name"]);
         }
@@ -139,10 +147,10 @@ async fn handshake_tools_and_resources() {
 
         // 每个工具：有 structuredContent、有字、不是错误
         for (tool, args) in [
-            ("library", json!({"sort": "playtime"})),
-            ("game", json!({"appid": 620})),
-            ("recent", json!({"limit": 5})),
-            ("achievements", json!({"limit": 20})),
+            ("steam.library", json!({"sort": "playtime"})),
+            ("steam.game", json!({"appid": 620})),
+            ("steam.recent", json!({"limit": 5})),
+            ("steam.achievements", json!({"limit": 20})),
         ] {
             let r = call(&s, tool, args).await;
             assert_ne!(r.is_error, Some(true), "{tool}：{}", text_of(&r));
@@ -152,18 +160,18 @@ async fn handshake_tools_and_resources() {
             );
             assert!(!text_of(&r).is_empty());
         }
-        let lib = call(&s, "library", json!({})).await;
+        let lib = call(&s, "steam.library", json!({})).await;
         assert_eq!(lib.structured_content.as_ref().unwrap()["total"], 3);
-        let recent = call(&s, "recent", json!({"limit": 1})).await;
+        let recent = call(&s, "steam.recent", json!({"limit": 1})).await;
         assert_eq!(recent.structured_content.as_ref().unwrap()["name"], "Hades");
-        let ach = call(&s, "achievements", json!({})).await;
+        let ach = call(&s, "steam.achievements", json!({})).await;
         assert_eq!(
             ach.structured_content.as_ref().unwrap()["achievements"][0]["id"],
             "1145360:ACH_FISH"
         );
 
         // 参数不对：工具的错误结果（isError），不是协议错误
-        let bad = call(&s, "game", json!({"name": "不存在"})).await;
+        let bad = call(&s, "steam.game", json!({"name": "不存在"})).await;
         assert_eq!(bad.is_error, Some(true));
         assert!(text_of(&bad).contains("没找到"));
         // 没有这个工具：协议错误
@@ -199,49 +207,26 @@ async fn handshake_tools_and_resources() {
     }
 }
 
-/// 照契约（Kotone 插件标准 0.1）第 2、3 节核对一份清单。
+/// 照契约（Kotone 插件标准 0.2）核对一份清单。
 fn check_manifest(m: &Value, tools: &[Value]) {
-    let known = ["standard", "games", "events", "watches", "risk"];
-    for key in m.as_object().unwrap().keys() {
-        assert!(
-            known.contains(&key.as_str()),
-            "清单里有标准没有的字段 {key}"
-        );
-    }
-    assert_eq!(m["standard"], "0.1");
-    assert_eq!(m["games"], json!([]));
+    assert_eq!(m["manifest_version"], 2);
+    assert_eq!(m["kotone"], ">=0.2");
+    assert_eq!(m["bridge_api"], 1);
+    assert_eq!(m["id"], "steam");
+    assert_eq!(m["activation"], "always");
     let events = m["events"].as_array().unwrap();
     let names: Vec<&str> = events.iter().map(|e| e["name"].as_str().unwrap()).collect();
-    assert_eq!(names, vec!["recently_played", "achievement_unlocked"]);
-    for e in events {
-        for key in e.as_object().unwrap().keys() {
-            assert!(
-                ["name", "label", "data"].contains(&key.as_str()),
-                "事件里多了 {key}"
-            );
-        }
-    }
+    assert_eq!(
+        names,
+        vec!["steam.recently_played", "steam.achievement_unlocked"]
+    );
     let watches = m["watches"].as_array().unwrap();
     assert_eq!(watches.len(), 2);
-    let watch_keys = [
-        "event",
-        "tool",
-        "arguments",
-        "everySeconds",
-        "compare",
-        "field",
-        "to",
-        "list",
-        "id",
-    ];
     for w in watches {
-        for key in w.as_object().unwrap().keys() {
-            assert!(watch_keys.contains(&key.as_str()), "观察项里多了 {key}");
-        }
         assert!(names.contains(&w["event"].as_str().unwrap()));
         let tool = tools.iter().find(|t| t["name"] == w["tool"]).unwrap();
         assert_eq!(tool["annotations"]["readOnlyHint"], true);
-        assert!(w["everySeconds"].as_u64().unwrap() >= 60);
+        assert!(w["every_seconds"].as_u64().unwrap() >= 60);
     }
     assert_eq!(watches[0]["compare"], "changed");
     assert_eq!(watches[0]["field"], "lastPlayed");
@@ -267,7 +252,11 @@ async fn watches_find_their_fields() {
             .iter()
             .find(|e| e["name"] == w["event"])
             .unwrap();
-        let data: Vec<&String> = event["data"].as_object().unwrap().keys().collect();
+        let data: Vec<&String> = event["schema"]["properties"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .collect();
         match w["compare"].as_str().unwrap() {
             "changed" => {
                 let field = w["field"].as_str().unwrap();
@@ -301,7 +290,7 @@ async fn no_steam_is_a_tool_error() {
     let dir = common::temp("mcp-nothing");
     std::fs::create_dir_all(&dir).unwrap();
     let s = connect(&dir, ProtocolVersion::V_2025_11_25).await;
-    let r = call(&s, "library", json!({})).await;
+    let r = call(&s, "steam.library", json!({})).await;
     assert_eq!(r.is_error, Some(true));
     assert!(text_of(&r).contains("STEAM_DIR"), "{}", text_of(&r));
     // 清单和页面照样有

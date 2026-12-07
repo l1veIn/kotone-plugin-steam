@@ -374,12 +374,12 @@ input[type="search"] { border: 1px solid var(--border); background: var(--bg); c
     state.error = "";
     state.games = null;
     render();
-    return callTool("library", { sort: state.sort === "playtime" ? "playtime" : "recent", limit: 500 }).then(show, function (e) {
+    return callTool("steam.library", { sort: state.sort === "playtime" ? "playtime" : "recent", limit: 500 }).then(show, function (e) {
       state.error = t("failed", { e: e.message }); render();
     });
   }
   function loadGame(appid) {
-    return callTool("game", { appid: appid }).then(show, function (e) {
+    return callTool("steam.game", { appid: appid }).then(show, function (e) {
       state.error = t("failed", { e: e.message }); state.detail = null; render();
     });
   }
